@@ -89,7 +89,7 @@ async function showUserView() {
 
 async function showEditUser() {
   await mountView("/views/edit_view.html", () => {
-    account.wireEditForm(api, loadCurrentUser);
+    account.wireEditForm(api, loadCurrentUser, getCurrentUser());
     account.wireReturnFromEdit(showDashboard);
   });
 }
