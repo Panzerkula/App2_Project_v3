@@ -3,8 +3,8 @@
   "short_name": "Game Score Tracker",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#000000",
+  "background_color": "#0f0f0f",
+  "theme_color": "#b30000",
   "icons": [
     {
       "src": "/icons/icon192.png",
