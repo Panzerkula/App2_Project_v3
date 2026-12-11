@@ -58,6 +58,8 @@ export function wireEditForm(api, reloadUser, user) {
   const preview = document.getElementById("edit-profile-pic");
   const fileInput = document.getElementById("profile-pic-input");
   const removeBtn = document.getElementById("remove-pic-btn");
+  const chooseBtn = document.getElementById("choose-pic-btn");
+  chooseBtn.addEventListener("click", () => fileInput.click());
 
   // undefined = unchanged, otherwise the new picture (data URL or default path)
   let newPic;

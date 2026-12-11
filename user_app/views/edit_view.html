@@ -27,9 +27,12 @@
       placeholder="New password (optional)"
       maxlength="20"
     />
-    <img id="edit-profile-pic" src="/assets/no_pic.png" alt="Profile picture preview" width="96" height="96">
-    <input type="file" id="profile-pic-input" accept="image/png,image/jpeg,image/webp">
-    <button type="button" id="remove-pic-btn">Remove picture</button>
+    <div class="profile-pic-editor">
+      <img id="edit-profile-pic" src="/assets/no_pic.png" alt="Profile picture preview">
+      <input type="file" id="profile-pic-input" accept="image/png,image/jpeg,image/webp" hidden>
+      <button type="button" id="choose-pic-btn">Choose picture</button>
+      <button type="button" id="remove-pic-btn">Remove picture</button>
+  </div>
     <button type="submit">Confirm</button>
     <button type="button" id="return-to-loggedIn">Home</button>
   </form>
