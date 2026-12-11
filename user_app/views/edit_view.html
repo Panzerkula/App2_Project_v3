@@ -5,6 +5,13 @@
 <section id="editAccount-section">
   <h2>Edit Account</h2>
     
+  <div class="profile-pic-editor">
+    <img id="edit-profile-pic" src="/assets/no_pic.png" alt="Profile picture preview">
+    <input type="file" id="profile-pic-input" accept="image/png,image/jpeg,image/webp" hidden>
+    <button type="button" id="choose-pic-btn">Choose picture</button>
+    <button type="button" id="remove-pic-btn">Remove picture</button>
+  </div>
+  
   <form id="edit-form">
     <input
       name="username"
@@ -19,12 +26,7 @@
       maxlength="20"
     />
 
-  <div class="profile-pic-editor">
-    <img id="edit-profile-pic" src="/assets/no_pic.png" alt="Profile picture preview">
-    <input type="file" id="profile-pic-input" accept="image/png,image/jpeg,image/webp" hidden>
-    <button type="button" id="choose-pic-btn">Choose picture</button>
-    <button type="button" id="remove-pic-btn">Remove picture</button>
-  </div>
+
 
     <button type="submit">Confirm</button>
     <button type="button" id="return-to-loggedIn">Home</button>
