@@ -12,13 +12,25 @@ import { loadSql } from "../modules/sql.mjs";
 import { getLocale } from "../modules/locale_middleware.mjs"
 
 const router = express.Router();
+const DEFAULT_PIC = "/assets/no_pic.png";
+const MAX_PIC_LENGTH = 200_000;
+const PIC_PATTERN = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
+
+function isValidProfilePic(pic) {
+  if (pic === DEFAULT_PIC) return true;
+  return (
+    typeof pic === "string" &&
+    pic.length <= MAX_PIC_LENGTH &&
+    PIC_PATTERN.test(pic)
+  );
+}
 
 // ---------------- Signup Router ----------------
 
 router.post("/signup", async (req, res) => {
 
   const locale = getLocale(req);
-  const { username, password, mail, acceptTos, profilePic } = req.body;
+  const { username, password, mail, acceptTos } = req.body;
 
   if (!username || !password)
     return res.status(400).json({ error: locale.MISSING_FIELDS });
@@ -46,7 +58,7 @@ router.post("/signup", async (req, res) => {
       hash,
       salt,
       username === "admin" ? "admin" : "user",
-      profilePic ?? "/assets/no_pic.png",
+      DEFAULT_PIC,
       new Date().toISOString(),
     ]);
 
@@ -64,6 +76,11 @@ router.put("/me", requireAuth, async (req, res) => {
   const locale = getLocale(req);
   const { username, password, profilePic } = req.body;
   const userId = req.session.user.id;
+  if (profilePic !== undefined && !isValidProfilePic(profilePic)) {
+    return res
+      .status(400)
+      .json({ error: locale.INVALID_PROFILE_PIC ?? "Invalid profile picture" });
+  }
 
   try {
     const getSql = await loadSql("users", "get_user_by_id.sql");
@@ -204,8 +221,9 @@ router.get("/me", requireAuth, async (req, res) => {
     id: user.id,
     username: user.username,
     mail: user.mail,
-    profilePic: user.profilePic,
-    createdAt: user.consent?.tosAcceptedAt,
+    role: user.role,
+    profilePic: user.profile_pic,
+    createdAt: user.tos_accepted_at,
   });
 });
 
