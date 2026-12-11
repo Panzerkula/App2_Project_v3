@@ -434,3 +434,27 @@ h6 {
   object-fit: cover;
   margin: 0 auto 10px;
 }
+
+/* --------------------
+   Collapsible Games
+-------------------- */
+
+#games-details summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: bold;
+  margin: 15px 0 10px;
+}
+
+#games-details summary::-webkit-details-marker {
+  display: none;
+}
+
+#games-details summary::before {
+  content: "▸ ";
+}
+
+#games-details[open] summary::before {
+  content: "▾ ";
+}
