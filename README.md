@@ -19,20 +19,6 @@
 </ul>
 <br>
 <h3>
-    Feature planning:
-</h3>
-<ul>
-    <li>https://miro.com/app/board/uXjVGO-KVU0=/</li>
-</ul>
-<br>
-<h3>
-    Project management:
-</h3>
-<ul>
-    <li>https://panzerkula.atlassian.net/jira/software/projects/SCRUM/boards/1</li>
-</ul>
-<br>
-<h3>
     Current limitations / known issues in order of priority:
 </h3>
 <ul>
