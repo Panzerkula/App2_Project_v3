@@ -45,6 +45,26 @@ export const api = {
   deleteMe: () =>
     request("/auth/me", { method: "DELETE" }),
 
+  // ---------- Admin ----------
+
+  adminGetUsers: () =>
+    request("/auth/admin/users"),
+
+  adminSetRole: (userId, role) =>
+    request(`/auth/admin/users/${userId}/role`, {
+      method: "PUT",
+      body: JSON.stringify({ role }),
+    }),
+
+  adminDeleteUser: (userId) =>
+    request(`/auth/admin/users/${userId}`, { method: "DELETE" }),
+
+  adminGetUserGames: (userId) =>
+    request(`/games/admin/users/${userId}/games`),
+
+  adminDeleteGame: (gameId) =>
+    request(`/games/admin/games/${gameId}`, { method: "DELETE" }),
+
   // ---------- Games ----------
 
   getGames: () =>

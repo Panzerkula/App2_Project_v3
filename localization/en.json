@@ -7,5 +7,7 @@
   "SERVER_ERROR": "Server error",
   "MISSING_MAIL": "Please fill out your Email",
   "MISSING_TOS": "Please read and accept the Terms of Service",
-  "RATE_LIMIT": "Too many attempts, please wait 10 minutes before retrying"
+  "RATE_LIMIT": "Too many attempts, please wait 10 minutes before retrying",
+  "INVALID_ROLE": "Invalid role",
+  "ADMIN_SELF": "You cannot change the role of or delete your own account here"
 }

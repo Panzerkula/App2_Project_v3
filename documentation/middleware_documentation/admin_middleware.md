@@ -1,1 +1,1 @@
-Detects whether or not a user's role is set to "admin", or if a user is attached to the session at all, and throws an error accordingly
+Looks up the user's current role in the database, and throws an error if it isn't "admin", or if no user is attached to the session at all. The role stored in the session is not trusted, so promotions and demotions apply immediately

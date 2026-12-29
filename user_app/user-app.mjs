@@ -4,6 +4,7 @@ import * as auth from "./app_modules/auth.mjs";
 import * as dashboard from "./app_modules/dashboard.mjs";
 import * as games from "./app_modules/games.mjs";
 import * as account from "./app_modules/account.mjs";
+import * as admin from "./app_modules/admin.mjs";
 import { showModal } from "./app_modules/modal.mjs";
 
 const app = document.getElementById("app");
@@ -69,12 +70,23 @@ async function showTosView() {
 }
 
 async function showDashboard() {
-  await mountView("/views/dashboard_view.html", () => {
+  const isAdmin = currentUser.role === "admin";
+  const view = isAdmin ? "admin_dashboard_view" : "dashboard_view";
+
+  await mountView(`/views/${view}.html`, () => {
     dashboard.renderDashboardView(getCurrentUser);
     dashboard.wireLogout(api, showSignIn);
     dashboard.wireCreateGame(api, showModal, reloadGames);
     dashboard.wireUserView(showUserView);
+    if (isAdmin) admin.wireShowAllUsers(showAdminUsers);
     reloadGames();
+  });
+}
+
+async function showAdminUsers() {
+  await mountView("/views/admin_users_view.html", () => {
+    admin.wireBackToDashboard(showDashboard);
+    admin.loadUsers(api, showModal, getCurrentUser());
   });
 }
 

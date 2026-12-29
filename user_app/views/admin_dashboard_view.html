@@ -1,4 +1,4 @@
-<!--A modified version of the dashboard_view, where admin(s) can either edit their account, log out or access user data-->
+<!--A modified version of the dashboard_view, where admin(s) can also access user data-->
 <div class="app-header">
   <img src="/assets/header.svg" alt="Game Score Tracker" />
 </div>
@@ -13,6 +13,13 @@
     alt="Profile picture"
     onerror="this.src = '/assets/no_pic.png'"
   />
+
+  <details id="games-details">
+    <summary>Your Games</summary>
+    <ul id="games-list"></ul>
+  </details>
+
+  <button id="create-game-btn">+ New Game</button>
 
   <button id="show-all-users">Show all users</button>
   <button id="user-view-btn">Account</button>

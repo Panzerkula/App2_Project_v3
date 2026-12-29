@@ -1,6 +1,9 @@
-const CACHE_NAME = "gamescoretracker_v1";
+// Bump the version whenever one of the cached files below changes,
+// otherwise returning visitors keep getting the old ones
+const CACHE_NAME = "gamescoretracker_v2";
 
 self.addEventListener("install", event => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
       return cache.addAll([
@@ -12,6 +15,15 @@ self.addEventListener("install", event => {
         "/views/login_view.html"
       ]);
     })
+  );
+});
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(names => Promise.all(
+        names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 self.addEventListener("fetch", event => {

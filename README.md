@@ -23,6 +23,5 @@
 </h3>
 <ul>
     <li>Need to remove some logic from routers and see if functions can instead be called upon there, and add that logic to modules instead</li>
-    <li>Administrator-privileges fully backend-integrated, but not wired or mounted to the UI</li>
     <li>Only owners can see games</li>
 </ul>

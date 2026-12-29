@@ -1,3 +1,5 @@
+import { sanitize } from "../../modules/sanitize.mjs";
+
 function totalScore(player) {
   return player.scores.reduce((sum, s) => sum + s, 0);
 }
@@ -48,7 +50,7 @@ function renderScoresTable(game) {
     const tr = document.createElement("tr");
 
     tr.innerHTML = `
-      <td>${player.username}</td>
+      <td>${sanitize(player.username)}</td>
       ${player.scores.map(s => `<td>${s}</td>`).join("")}
       <td><strong>${totalScore(player)}</strong></td>
     `;
@@ -64,8 +66,8 @@ function renderRoundInputs(game) {
   for (const player of game.players) {
     const row = document.createElement("div");
     row.innerHTML = `
-      <span>${player.username}</span>
-      <input type="number" data-user="${player.username}" />
+      <span>${sanitize(player.username)}</span>
+      <input type="number" data-user="${sanitize(player.username)}" />
     `;
     container.appendChild(row);
   }

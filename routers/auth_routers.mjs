@@ -229,7 +229,7 @@ router.get("/me", requireAuth, async (req, res) => {
 
 //---------------List users router-----------------------------------
 
-router.get("/users", requireAuth, async (req, res) => {
+router.get("/users", requireAuth, requireAdmin, async (req, res) => {
   const locale = getLocale(req);
   try {
     const sql = await loadSql("users", "list_users.sql");
@@ -247,11 +247,68 @@ router.get("/users", requireAuth, async (req, res) => {
 router.get("/admin/users", requireAuth, requireAdmin, async (req, res) => {
   const locale = getLocale(req);
   try {
-    const sql = await loadSql("users", "list_users.sql");
+    const sql = await loadSql("users", "admin_list_users.sql");
     const result = await pool.query(sql);
 
     res.json(result.rows);
 
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: locale.SERVER_ERROR });
+  }
+});
+
+router.put("/admin/users/:id/role", requireAuth, requireAdmin, async (req, res) => {
+  const locale = getLocale(req);
+  const userId = Number(req.params.id);
+  const role = req.body?.role;
+
+  if (role !== "admin" && role !== "user")
+    return res.status(400).json({ error: locale.INVALID_ROLE });
+
+  if (!Number.isInteger(userId))
+    return res.status(404).json({ error: locale.USER_NOT_FOUND });
+
+  // Also guarantees that there is always at least one admin left
+  if (userId === req.user.id)
+    return res.status(409).json({ error: locale.ADMIN_SELF });
+
+  try {
+    const sql = await loadSql("users", "update_role.sql");
+    const result = await pool.query(sql, [role, userId]);
+
+    if (!result.rows.length)
+      return res.status(404).json({ error: locale.USER_NOT_FOUND });
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: locale.SERVER_ERROR });
+  }
+});
+
+router.delete("/admin/users/:id", requireAuth, requireAdmin, async (req, res) => {
+  const locale = getLocale(req);
+  const userId = Number(req.params.id);
+
+  if (!Number.isInteger(userId))
+    return res.status(404).json({ error: locale.USER_NOT_FOUND });
+
+  if (userId === req.user.id)
+    return res.status(409).json({ error: locale.ADMIN_SELF });
+
+  try {
+    const sql = await loadSql("users", "delete_user.sql");
+    const result = await pool.query(sql, [userId]);
+
+    if (!result.rowCount)
+      return res.status(404).json({ error: locale.USER_NOT_FOUND });
+
+    // Log the deleted user out everywhere
+    const sessionSql = await loadSql("users", "delete_user_sessions.sql");
+    await pool.query(sessionSql, [userId]);
+
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: locale.SERVER_ERROR });

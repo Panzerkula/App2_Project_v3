@@ -132,6 +132,9 @@ router.post("/:id/players", requireAuth, async (req, res) => {
 
     const game = buildGameFromRows(fullResult.rows);
 
+    if (game.ownerId !== req.user.id)
+      return res.status(403).json({ error: "Only owner can add players" });
+
     if (game.status !== "waiting")
       return res.status(409).json({
         error: "Cannot add players after game has started",
@@ -203,6 +206,9 @@ router.post(
         return res.status(404).json({ error: "Game not found" });
 
       const game = buildGameFromRows(fullResult.rows);
+
+      if (game.ownerId !== req.user.id)
+        return res.status(403).json({ error: "Only owner can add scores" });
 
       if (game.status !== "started")
         return res.status(409).json({
@@ -278,6 +284,47 @@ router.get("/admin/games", requireAuth, requireAdmin, async (req, res) => {
     const result = await pool.query(sql);
 
     res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Database error" });
+  }
+});
+
+//------------------------ Admin get games for user -------------------------
+
+router.get("/admin/users/:id/games", requireAuth, requireAdmin, async (req, res) => {
+  const userId = Number(req.params.id);
+
+  if (!Number.isInteger(userId))
+    return res.status(404).json({ error: "User not found" });
+
+  try {
+    const sql = await loadSql("games", "admin_get_games_for_user.sql");
+    const result = await pool.query(sql, [userId]);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Database error" });
+  }
+});
+
+//------------------------ Admin delete game -------------------------
+
+router.delete("/admin/games/:id", requireAuth, requireAdmin, async (req, res) => {
+  const gameId = Number(req.params.id);
+
+  if (!Number.isInteger(gameId))
+    return res.status(404).json({ error: "Game not found" });
+
+  try {
+    const sql = await loadSql("games", "delete_game.sql");
+    const result = await pool.query(sql, [gameId]);
+
+    if (!result.rowCount)
+      return res.status(404).json({ error: "Game not found" });
+
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Database error" });

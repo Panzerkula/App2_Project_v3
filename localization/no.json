@@ -7,5 +7,7 @@
   "SERVER_ERROR": "Serverfeil",
   "MISSING_MAIL": "Vennligst fyll inn din mailadresse",
   "MISSING_TOS": "Vennligst les og godta tjenestevilkår og personvernerklæring",
-  "RATE_LIMIT": "For mange forsøk, vennligst vent 10 minutter før du prøver igjen"
+  "RATE_LIMIT": "For mange forsøk, vennligst vent 10 minutter før du prøver igjen",
+  "INVALID_ROLE": "Ugyldig rolle",
+  "ADMIN_SELF": "Du kan ikke endre rollen til eller slette din egen konto her"
 }
