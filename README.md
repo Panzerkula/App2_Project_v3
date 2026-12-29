@@ -17,10 +17,3 @@
     <li>API endpoints are tested using Insomnia.</li>
     <li>Insomnia test collections, middleware documentation, and Terms of Service / Data Protection policies are available in the /documentation directory.</li>
 </ul>
-<br>
-<h3>
-    Current limitations / known issues in order of priority:
-</h3>
-<ul>
-    <li>Need to remove some logic from routers and see if functions can instead be called upon there, and add that logic to modules instead</li>
-</ul>

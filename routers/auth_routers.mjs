@@ -1,34 +1,20 @@
 import express from "express";
 import { requireAuth } from "../modules/auth_middleware.mjs";
-import { hashPassword, verifyPassword } from "../modules/password.mjs";
+import { verifyPassword } from "../modules/password.mjs";
 import {
   checkLoginRateLimit,
   registerFailedAttempt,
   resetAttempts,
 } from "../modules/login_rate_limiter.mjs";
 import { requireAdmin } from "../modules/admin_middleware.mjs";
-import { pool } from "../modules/db.mjs";
-import { loadSql } from "../modules/sql.mjs";
-import { getLocale } from "../modules/locale_middleware.mjs"
+import { getLocale } from "../modules/locale_middleware.mjs";
+import * as users from "../modules/users.mjs";
 
 const router = express.Router();
-const DEFAULT_PIC = "/assets/no_pic.png";
-const MAX_PIC_LENGTH = 200_000;
-const PIC_PATTERN = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
-
-function isValidProfilePic(pic) {
-  if (pic === DEFAULT_PIC) return true;
-  return (
-    typeof pic === "string" &&
-    pic.length <= MAX_PIC_LENGTH &&
-    PIC_PATTERN.test(pic)
-  );
-}
 
 // ---------------- Signup Router ----------------
 
 router.post("/signup", async (req, res) => {
-
   const locale = getLocale(req);
   const { username, password, mail, acceptTos } = req.body;
 
@@ -41,112 +27,53 @@ router.post("/signup", async (req, res) => {
   if (acceptTos !== true)
     return res.status(400).json({ error: locale.MISSING_TOS });
 
-  try {
-    const checkSql = await loadSql("users", "get_user_by_username.sql");
-    const existing = await pool.query(checkSql, [username]);
+  if (await users.getUserByUsername(username))
+    return res.status(409).json({ error: locale.USERNAME_TAKEN });
 
-    if (existing.rows.length > 0)
-      return res.status(409).json({ error: locale.USERNAME_TAKEN });
-
-    const { hash, salt } = hashPassword(password);
-
-    const insertSql = await loadSql("users", "create_user.sql");
-
-    await pool.query(insertSql, [
-      username,
-      mail,
-      hash,
-      salt,
-      "user",
-      DEFAULT_PIC,
-      new Date().toISOString(),
-    ]);
-
-    res.status(201).json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
-  }
+  await users.createUser({ username, mail, password });
+  res.status(201).json({ success: true });
 });
 
 //---------------Edit user Router------------------------------
 
 router.put("/me", requireAuth, async (req, res) => {
-
   const locale = getLocale(req);
   const { username, password, profilePic } = req.body;
   const userId = req.session.user.id;
-  if (profilePic !== undefined && !isValidProfilePic(profilePic)) {
+
+  if (profilePic !== undefined && !users.isValidProfilePic(profilePic)) {
     return res
       .status(400)
       .json({ error: locale.INVALID_PROFILE_PIC ?? "Invalid profile picture" });
   }
 
-  try {
-    const getSql = await loadSql("users", "get_user_by_id.sql");
-    const existingUserResult = await pool.query(getSql, [userId]);
-    const existingUser = existingUserResult.rows[0];
+  const existingUser = await users.getUserById(userId);
 
-    if (!existingUser) {
-      return res.status(404).json({ error: locale.USER_NOT_FOUND });
-    }
+  if (!existingUser)
+    return res.status(404).json({ error: locale.USER_NOT_FOUND });
 
-    if (username && username !== existingUser.username) {
-      const checkSql = await loadSql("users", "get_user_by_username.sql");
-      const usernameCheck = await pool.query(checkSql, [username]);
+  const isNewName = username && username !== existingUser.username;
 
-      if (usernameCheck.rows.length > 0) {
-        return res.status(409).json({ error: locale.USERNAME_TAKEN });
-      }
-    }
+  if (isNewName && (await users.getUserByUsername(username)))
+    return res.status(409).json({ error: locale.USERNAME_TAKEN });
 
-    let newHash = null;
-    let newSalt = null;
+  const updatedUser = await users.updateUser(userId, { username, password, profilePic });
 
-    if (password) {
-      const result = hashPassword(password);
-      newHash = result.hash;
-      newSalt = result.salt;
-    }
-
-    const updateSql = await loadSql("users", "update_user.sql");
-
-    const updateResult = await pool.query(updateSql, [
-      username ?? null,
-      newHash,
-      newSalt,
-      profilePic ?? null,
-      userId,
-    ]);
-
-    const updatedUser = updateResult.rows[0];
-
-    if (username) {
-      req.session.user.username = updatedUser.username;
-    }
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
+  if (username) {
+    req.session.user.username = updatedUser.username;
   }
+
+  res.json({ success: true });
 });
 
 //------------Delete User Router--------------------------------
 
 router.delete("/me", requireAuth, async (req, res) => {
-  const locale = getLocale(req);
-  try {
-    const sql = await loadSql("users", "delete_user.sql");
-    await pool.query(sql, [req.session.user.id]);
+  await users.deleteUser(req.session.user.id);
 
-    req.session.destroy(() => {
-      res.json({ success: true });
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
-  }
+  req.session.destroy(() => {
+    res.json({ success: true });
+  });
 });
 
 //---------------Login Router----------------------------------
@@ -159,46 +86,27 @@ router.post("/login", async (req, res) => {
   if (!checkLoginRateLimit(key))
     return res.status(429).json({ error: locale.RATE_LIMIT });
 
-  try {
-    const sql = await loadSql("users", "get_user_by_username.sql");
-    const result = await pool.query(sql, [username]);
+  const user = await users.getUserByUsername(username);
 
-    const user = result.rows[0];
-
-    if (!user) {
-      registerFailedAttempt(key);
-      return res.status(401).json({ error: locale.INVALID_CREDENTIALS });
-    }
-
-    const valid = verifyPassword(
-      password,
-      user.password_salt,
-      user.password_hash,
-    );
-
-    if (!valid) {
-      registerFailedAttempt(key);
-      return res.status(401).json({ error: locale.INVALID_CREDENTIALS });
-    }
-
-    resetAttempts(key);
-
-    req.session.user = {
-      id: user.id,
-      username: user.username,
-      role: user.role,
-    };
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
+  if (!user || !verifyPassword(password, user.password_salt, user.password_hash)) {
+    registerFailedAttempt(key);
+    return res.status(401).json({ error: locale.INVALID_CREDENTIALS });
   }
+
+  resetAttempts(key);
+
+  req.session.user = {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+  };
+
+  res.json({ success: true });
 });
+
 //---------------Logout Router------------------------------------------
 
-router.post("/logout", async (req, res) => {
-  const locale = getLocale(req);
+router.post("/logout", (req, res) => {
   req.session.destroy(() => {
     res.json({ success: true });
   });
@@ -207,15 +115,10 @@ router.post("/logout", async (req, res) => {
 //-------------Current session router-----------------------------------
 
 router.get("/me", requireAuth, async (req, res) => {
-  const locale = getLocale(req);
-  const sql = await loadSql("users", "get_user_by_id.sql");
-  const result = await pool.query(sql, [req.session.user.id]);
+  const user = await users.getUserById(req.session.user.id);
 
-  const user = result.rows[0];
-
-  if (!user) {
-    return res.status(404).json({ error: locale.USER_NOT_FOUND });
-  }
+  if (!user)
+    return res.status(404).json({ error: getLocale(req).USER_NOT_FOUND });
 
   res.json({
     id: user.id,
@@ -230,32 +133,13 @@ router.get("/me", requireAuth, async (req, res) => {
 //---------------List users router-----------------------------------
 
 router.get("/users", requireAuth, requireAdmin, async (req, res) => {
-  const locale = getLocale(req);
-  try {
-    const sql = await loadSql("users", "list_users.sql");
-    const result = await pool.query(sql);
-
-    res.json(result.rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
-  }
+  res.json(await users.listUsers());
 });
 
 //-----------------Admin router-------------------------------------
 
 router.get("/admin/users", requireAuth, requireAdmin, async (req, res) => {
-  const locale = getLocale(req);
-  try {
-    const sql = await loadSql("users", "admin_list_users.sql");
-    const result = await pool.query(sql);
-
-    res.json(result.rows);
-
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
-  }
+  res.json(await users.listUsersWithGameCount());
 });
 
 router.put("/admin/users/:id/role", requireAuth, requireAdmin, async (req, res) => {
@@ -273,18 +157,12 @@ router.put("/admin/users/:id/role", requireAuth, requireAdmin, async (req, res) 
   if (userId === req.user.id)
     return res.status(409).json({ error: locale.ADMIN_SELF });
 
-  try {
-    const sql = await loadSql("users", "update_role.sql");
-    const result = await pool.query(sql, [role, userId]);
+  const user = await users.setUserRole(userId, role);
 
-    if (!result.rows.length)
-      return res.status(404).json({ error: locale.USER_NOT_FOUND });
+  if (!user)
+    return res.status(404).json({ error: locale.USER_NOT_FOUND });
 
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
-  }
+  res.json(user);
 });
 
 router.delete("/admin/users/:id", requireAuth, requireAdmin, async (req, res) => {
@@ -297,22 +175,19 @@ router.delete("/admin/users/:id", requireAuth, requireAdmin, async (req, res) =>
   if (userId === req.user.id)
     return res.status(409).json({ error: locale.ADMIN_SELF });
 
-  try {
-    const sql = await loadSql("users", "delete_user.sql");
-    const result = await pool.query(sql, [userId]);
+  if (!(await users.deleteUser(userId)))
+    return res.status(404).json({ error: locale.USER_NOT_FOUND });
 
-    if (!result.rowCount)
-      return res.status(404).json({ error: locale.USER_NOT_FOUND });
+  await users.deleteUserSessions(userId);
+  res.json({ success: true });
+});
 
-    // Log the deleted user out everywhere
-    const sessionSql = await loadSql("users", "delete_user_sessions.sql");
-    await pool.query(sessionSql, [userId]);
+//-----------------Error handler-------------------------------------
 
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: locale.SERVER_ERROR });
-  }
+// Express sends anything thrown in the routes above here
+router.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: getLocale(req).SERVER_ERROR });
 });
 
 export default router;

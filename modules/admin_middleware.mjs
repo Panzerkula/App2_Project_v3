@@ -1,5 +1,4 @@
-import { pool } from "./db.mjs";
-import { loadSql } from "./sql.mjs";
+import { getUserById } from "./users.mjs";
 
 export async function requireAdmin(req, res, next) {
   
@@ -9,10 +8,9 @@ export async function requireAdmin(req, res, next) {
 
   try {
     // Ask the database, not the session, so role changes apply immediately
-    const sql = await loadSql("users", "get_user_by_id.sql");
-    const result = await pool.query(sql, [req.session.user.id]);
+    const user = await getUserById(req.session.user.id);
 
-    if (result.rows[0]?.role !== "admin") {
+    if (user?.role !== "admin") {
       return res.status(403).json({ error: "Admin access required" });
     }
   } catch (err) {
