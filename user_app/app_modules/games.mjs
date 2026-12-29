@@ -1,18 +1,23 @@
 import { sanitize } from "../../modules/sanitize.mjs";
 
+const REFRESH_MS = 5000;
+
 function totalScore(player) {
   return player.scores.reduce((sum, s) => sum + s, 0);
 }
 
-export function renderGameView(game, currentUser, handlers) {
-  renderScoresTable(game);
-
+function renderGameInfo(game, isOwner) {
   document.getElementById("game-name").textContent = `${game.name} (${game.status})`;
-
-  // Only the owner can change the game, other participants just follow it
-  const isOwner = game.ownerId === currentUser.id;
   document.getElementById("participant-note").hidden =
     isOwner || game.status === "finished";
+  renderScoresTable(game);
+}
+
+export function renderGameView(game, currentUser, handlers) {
+  // Only the owner can change the game, other participants just follow it
+  const isOwner = game.ownerId === currentUser.id;
+
+  renderGameInfo(game, isOwner);
 
   const waiting = document.getElementById("waiting-controls");
   const round = document.getElementById("round-controls");
@@ -26,6 +31,7 @@ export function renderGameView(game, currentUser, handlers) {
 
   if (!isOwner) {
     wireLeaveGame(game, handlers);
+    followGame(game, handlers);
     return;
   }
 
@@ -105,6 +111,46 @@ function wireAddPlayer(gameId, h) {
     .addEventListener("click", () => add(true));
   document.getElementById("add-guest-btn")
     .addEventListener("click", () => add(false));
+}
+
+// Keeps an open game up to date for participants, until it is finished
+// or they leave the view
+function followGame(game, h) {
+  const view = document.getElementById("scores-body");
+
+  async function refresh() {
+    if (!view.isConnected) return;
+
+    if (!document.hidden) {
+      try {
+        const latest = await h.onRefresh(game.id);
+        if (!view.isConnected) return;
+
+        if (JSON.stringify(latest) !== JSON.stringify(game)) {
+          Object.assign(game, latest);
+          renderGameInfo(game, false);
+        }
+      } catch (err) {
+        if (!view.isConnected) return;
+
+        // Deleted game, or no longer a participant or logged in.
+        // Anything else is likely a lost connection, so keep trying
+        if ([401, 403, 404].includes(err.status)) {
+          document.getElementById("output").textContent =
+            "This game is no longer available";
+          return;
+        }
+      }
+    }
+
+    scheduleRefresh();
+  }
+
+  function scheduleRefresh() {
+    if (game.status !== "finished") setTimeout(refresh, REFRESH_MS);
+  }
+
+  scheduleRefresh();
 }
 
 function wireLeaveGame(game, h) {

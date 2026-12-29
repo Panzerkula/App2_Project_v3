@@ -8,7 +8,9 @@ async function request(path, options = {}) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    throw new Error(data?.error || "API error");
+    const err = new Error(data?.error || "API error");
+    err.status = res.status;
+    throw err;
   }
 
   return data;

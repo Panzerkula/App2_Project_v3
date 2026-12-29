@@ -111,6 +111,7 @@ async function showGameDetail(game) {
     games.renderGameView(game, getCurrentUser(), {
       onBack: showDashboard,
       onAddPlayer: (id, username, registered) => api.addPlayer(id, username, registered),
+      onRefresh: (id) => api.getGame(id),
       onLeaveGame: (id) => api.leaveGame(id),
       onStartGame: (id) => api.startGame(id),
       onAddScores: (id, scores) => api.addScores(id, scores),
