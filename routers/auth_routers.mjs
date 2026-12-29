@@ -57,7 +57,7 @@ router.post("/signup", async (req, res) => {
       mail,
       hash,
       salt,
-      username === "admin" ? "admin" : "user",
+      "user",
       DEFAULT_PIC,
       new Date().toISOString(),
     ]);

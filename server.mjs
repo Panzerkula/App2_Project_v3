@@ -11,7 +11,7 @@ import connectPgSimple from "connect-pg-simple";
 
 const PgStore = connectPgSimple(session);
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 await pool.query("select 1");
 
@@ -46,6 +46,5 @@ app.get("/games", requireAuth, (req, res) => {
 });
 
 app.listen(PORT, () => {
-  const PORT = process.env.PORT || 3000;
   console.log(`Server running on port ${PORT}`);
 });
