@@ -79,11 +79,15 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
 
-  addPlayer: (gameId, username) =>
+  // registered: true adds an existing user, false adds a guest name
+  addPlayer: (gameId, username, registered) =>
     request(`/games/${gameId}/players`, {
       method: "POST",
-      body: JSON.stringify({ username }),
+      body: JSON.stringify({ username, registered }),
     }),
+
+  leaveGame: (gameId) =>
+    request(`/games/${gameId}/players/me`, { method: "DELETE" }),
 
   startGame: (gameId) =>
     request(`/games/${gameId}/start`, {

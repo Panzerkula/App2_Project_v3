@@ -121,7 +121,10 @@ router.get("/:id", requireAuth, async (req, res) => {
 
 router.post("/:id/players", requireAuth, async (req, res) => {
   const gameId = Number(req.params.id);
-  const { username } = req.body;
+  const { username, registered } = req.body;
+
+  if (typeof username !== "string" || !username.trim())
+    return res.status(400).json({ error: "Player name required" });
 
   try {
     const fullSql = await loadSql("games", "get_game_full.sql");
@@ -140,9 +143,26 @@ router.post("/:id/players", requireAuth, async (req, res) => {
         error: "Cannot add players after game has started",
       });
 
+    let player = { id: null, username: username.trim() };
+
+    if (registered === true) {
+      const findSql = await loadSql("users", "find_user_by_username.sql");
+      const { rows } = await pool.query(findSql, [player.username]);
+
+      // Other casing is fine, as long as it can only mean one user
+      const isMatch = rows.length === 1 || rows[0]?.username === player.username;
+      if (!isMatch)
+        return res.status(404).json({ error: `No user named "${player.username}"` });
+
+      player = rows[0];
+
+      if (game.players.some((p) => p.userId === player.id))
+        return res.status(409).json({ error: "Player already in game" });
+    }
+
     const insertSql = await loadSql("games", "add_player.sql");
 
-    await pool.query(insertSql, [gameId, username]);
+    await pool.query(insertSql, [gameId, player.id, player.username]);
 
     const updated = await pool.query(fullSql, [gameId]);
 
@@ -152,6 +172,46 @@ router.post("/:id/players", requireAuth, async (req, res) => {
       return res.status(409).json({ error: "Player already in game" });
     }
 
+    console.error(err);
+    res.status(500).json({ error: "Database error" });
+  }
+});
+
+//------------------------ Leave game --------------------------
+
+router.delete("/:id/players/me", requireAuth, async (req, res) => {
+  const gameId = Number(req.params.id);
+
+  if (!Number.isInteger(gameId))
+    return res.status(404).json({ error: "Game not found" });
+
+  try {
+    const fullSql = await loadSql("games", "get_game_full.sql");
+    const fullResult = await pool.query(fullSql, [gameId]);
+
+    if (!fullResult.rows.length)
+      return res.status(404).json({ error: "Game not found" });
+
+    const game = buildGameFromRows(fullResult.rows);
+
+    if (!game.players.some((p) => p.userId === req.user.id))
+      return res.status(403).json({ error: "Not part of this game" });
+
+    if (game.ownerId === req.user.id)
+      return res.status(409).json({ error: "Owner cannot leave the game" });
+
+    // Before the game starts the player is removed. After that their scores
+    // are kept for the others, as a guest no longer linked to the account
+    const removeSql = await loadSql("games", "remove_waiting_player.sql");
+    const removed = await pool.query(removeSql, [gameId, req.user.id]);
+
+    if (!removed.rowCount) {
+      const unlinkSql = await loadSql("games", "unlink_player.sql");
+      await pool.query(unlinkSql, [gameId, req.user.id]);
+    }
+
+    res.json({ success: true });
+  } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Database error" });
   }

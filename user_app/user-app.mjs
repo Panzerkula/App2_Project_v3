@@ -108,9 +108,10 @@ async function showEditUser() {
 
 async function showGameDetail(game) {
   await mountView("/views/game_view.html", () => {
-    games.renderGameView(game, {
+    games.renderGameView(game, getCurrentUser(), {
       onBack: showDashboard,
-      onAddPlayer: (id, username) => api.addPlayer(id, username),
+      onAddPlayer: (id, username, registered) => api.addPlayer(id, username, registered),
+      onLeaveGame: (id) => api.leaveGame(id),
       onStartGame: (id) => api.startGame(id),
       onAddScores: (id, scores) => api.addScores(id, scores),
       onFinishGame: (id) => api.finishGame(id),
@@ -123,7 +124,7 @@ async function showGameDetail(game) {
 //---------------- Games -----------------
 
 async function reloadGames() {
-  await dashboard.loadGames(api, selectGame);
+  await dashboard.loadGames(api, selectGame, getCurrentUser());
 }
 
 async function selectGame(gameId) {

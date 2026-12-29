@@ -3,17 +3,23 @@
 </div>
 
 <section id="detailView-section">
+  <h2 id="game-name"></h2>
+  <p id="participant-note" hidden>Only the game's creator can add players and scores</p>
+
   <div id="waiting-controls" hidden>
     <h3>Add Player</h3>
     <input
       id="new-player-name"
       type="text"
-      placeholder="Player name"
+      placeholder="Username or guest name"
       maxlength="20"
     />
-    <button id="add-player-btn">Add Player</button>
+    <button id="add-user-btn">Add user</button>
+    <button id="add-guest-btn">Add guest</button>
     <button id="start-game-btn">Start Game</button>
   </div>
+
+  <pre id="output"></pre>
 
   <h3>Scores</h3>
   <table>
@@ -33,5 +39,6 @@
     <button id="finish-game-btn" hidden>Finish Game</button>
   </div>
 
+  <button id="leave-game-btn" hidden>Leave game</button>
   <button id="back-to-dashboard-btn">Home</button>
 </section>

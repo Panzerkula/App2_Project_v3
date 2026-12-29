@@ -2,6 +2,11 @@
   box-sizing: border-box;
 }
 
+/* Otherwise the display rules below would show hidden buttons and inputs */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   padding: 40px;
@@ -553,4 +558,14 @@ h6 {
   max-width: 100%;
   margin: 0 auto 15px;
   accent-color: #b30000;
+}
+
+/* --------------------
+   Game Participants
+-------------------- */
+
+.guest-tag {
+  font-size: 11px;
+  font-weight: normal;
+  color: #999;
 }

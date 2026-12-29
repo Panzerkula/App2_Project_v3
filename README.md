@@ -23,5 +23,5 @@
 </h3>
 <ul>
     <li>Need to remove some logic from routers and see if functions can instead be called upon there, and add that logic to modules instead</li>
-    <li>Only owners can see games</li>
+    <li>Games do not update live, participants have to reopen a game to see new scores</li>
 </ul>

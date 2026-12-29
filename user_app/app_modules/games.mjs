@@ -4,18 +4,30 @@ function totalScore(player) {
   return player.scores.reduce((sum, s) => sum + s, 0);
 }
 
-export function renderGameView(game, handlers) {
+export function renderGameView(game, currentUser, handlers) {
   renderScoresTable(game);
+
+  document.getElementById("game-name").textContent = `${game.name} (${game.status})`;
+
+  // Only the owner can change the game, other participants just follow it
+  const isOwner = game.ownerId === currentUser.id;
+  document.getElementById("participant-note").hidden =
+    isOwner || game.status === "finished";
 
   const waiting = document.getElementById("waiting-controls");
   const round = document.getElementById("round-controls");
   const finish = document.getElementById("finish-game-btn");
 
-  if (waiting) waiting.hidden = game.status !== "waiting";
-  if (round) round.hidden = game.status !== "started";
+  if (waiting) waiting.hidden = !isOwner || game.status !== "waiting";
+  if (round) round.hidden = !isOwner || game.status !== "started";
   if (finish) finish.hidden = game.status === "waiting";
 
   wireBack(handlers.onBack);
+
+  if (!isOwner) {
+    wireLeaveGame(game, handlers);
+    return;
+  }
 
   if (game.status === "waiting") {
     wireAddPlayer(game.id, handlers);
@@ -50,7 +62,7 @@ function renderScoresTable(game) {
     const tr = document.createElement("tr");
 
     tr.innerHTML = `
-      <td>${sanitize(player.username)}</td>
+      <td>${sanitize(player.username)}${player.userId ? "" : ` <span class="guest-tag">guest</span>`}</td>
       ${player.scores.map(s => `<td>${s}</td>`).join("")}
       <td><strong>${totalScore(player)}</strong></td>
     `;
@@ -74,15 +86,48 @@ function renderRoundInputs(game) {
 }
 
 function wireAddPlayer(gameId, h) {
-  const btn = document.getElementById("add-player-btn");
   const input = document.getElementById("new-player-name");
+  const output = document.getElementById("output");
 
-  btn.addEventListener("click", async () => {
+  async function add(registered) {
     const username = input.value.trim();
     if (!username) return;
 
-    await h.onAddPlayer(gameId, username);
-    h.onReload(gameId);
+    try {
+      await h.onAddPlayer(gameId, username, registered);
+      h.onReload(gameId);
+    } catch (err) {
+      output.textContent = err.message;
+    }
+  }
+
+  document.getElementById("add-user-btn")
+    .addEventListener("click", () => add(true));
+  document.getElementById("add-guest-btn")
+    .addEventListener("click", () => add(false));
+}
+
+function wireLeaveGame(game, h) {
+  const btn = document.getElementById("leave-game-btn");
+  btn.hidden = false;
+
+  btn.addEventListener("click", async () => {
+    const confirmed = await h.showModal({
+      title: "Leave Game",
+      message: game.status === "waiting"
+        ? `Leave "${game.name}"? You will be removed from the player list.`
+        : `Leave "${game.name}"? You will no longer see it, but your name and scores stay visible to the others.`,
+      confirmText: "Leave"
+    });
+
+    if (!confirmed) return;
+
+    try {
+      await h.onLeaveGame(game.id);
+      h.onBack();
+    } catch (err) {
+      document.getElementById("output").textContent = err.message;
+    }
   });
 }
 

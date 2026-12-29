@@ -32,7 +32,7 @@ export function wireCreateGame(api, showModal, reloadGames) {
     });
 }
 
-export async function loadGames(api, onSelect) {
+export async function loadGames(api, onSelect, currentUser) {
   const list = document.getElementById("games-list");
   const games = await api.getGames();
 
@@ -40,6 +40,9 @@ export async function loadGames(api, onSelect) {
   for (const game of games) {
     const li = document.createElement("li");
     li.textContent = `${game.name} (${game.status})`;
+    if (game.owner_id !== currentUser.id) {
+      li.textContent += ` by ${game.owner_username}`;
+    }
     li.addEventListener("click", () => onSelect(game.id));
     list.appendChild(li);
   }
