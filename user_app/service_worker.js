@@ -1,6 +1,6 @@
 // Bump the version whenever one of the cached files below changes,
 // otherwise returning visitors keep getting the old ones
-const CACHE_NAME = "gamescoretracker_v2";
+const CACHE_NAME = "gamescoretracker_v3";
 
 self.addEventListener("install", event => {
   self.skipWaiting();

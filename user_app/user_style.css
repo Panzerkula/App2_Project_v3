@@ -509,3 +509,48 @@ h6 {
   padding: 10px;
   background: #1d1d1d;
 }
+
+/* --------------------
+   Crop Profile Picture
+-------------------- */
+
+.crop-frame {
+  position: relative;
+  width: 280px;
+  max-width: 100%;
+  margin: 0 auto 15px;
+  overflow: hidden;
+}
+
+#crop-canvas {
+  display: block;
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#crop-canvas:active {
+  cursor: grabbing;
+}
+
+/* Darkens everything outside the circle shown on the site */
+.crop-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 200px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.crop-frame:focus-within {
+  outline: 2px solid #b30000;
+}
+
+#crop-zoom {
+  display: block;
+  width: 280px;
+  max-width: 100%;
+  margin: 0 auto 15px;
+  accent-color: #b30000;
+}

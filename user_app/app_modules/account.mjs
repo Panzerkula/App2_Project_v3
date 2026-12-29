@@ -1,31 +1,6 @@
-const PIC_SIZE = 256;
-const DEFAULT_PIC = "/assets/no_pic.png";
+import { showCropModal } from "./crop.mjs";
 
-// Center-crops to a square, scales down, returns a small JPEG data URL
-function resizeImage(file, size = PIC_SIZE) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const side = Math.min(img.width, img.height);
-      const sx = (img.width - side) / 2;
-      const sy = (img.height - side) / 2;
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, size, size);
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-      resolve(canvas.toDataURL("image/jpeg", 0.85));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Could not read that image"));
-    };
-    img.src = url;
-  });
-}
+const DEFAULT_PIC = "/assets/no_pic.png";
 
 export function renderAccountView(user) {
   document.getElementById("account-username").textContent = user.username;
@@ -75,11 +50,16 @@ export function wireEditForm(api, reloadUser, user) {
       return;
     }
     try {
-      newPic = await resizeImage(file);
-      preview.src = newPic;
+      const cropped = await showCropModal(file);
       output.textContent = "";
+      if (!cropped) return;
+      newPic = cropped;
+      preview.src = newPic;
     } catch (err) {
       output.textContent = err.message;
+    } finally {
+      // Lets the same file be chosen again to redo the crop
+      fileInput.value = "";
     }
   });
 
