@@ -16,7 +16,7 @@ const router = express.Router();
 
 router.post("/signup", async (req, res) => {
   const locale = getLocale(req);
-  const { username, password, mail, acceptTos } = req.body;
+  const { username, password, mail, acceptTos: accept_tos } = req.body;
 
   if (!username || !password)
     return res.status(400).json({ error: locale.MISSING_FIELDS });
@@ -24,7 +24,7 @@ router.post("/signup", async (req, res) => {
   if (!mail || !mail.includes("@"))
     return res.status(400).json({ error: locale.MISSING_MAIL });
 
-  if (acceptTos !== true)
+  if (accept_tos !== true)
     return res.status(400).json({ error: locale.MISSING_TOS });
 
   if (await users.getUserByUsername(username))
@@ -38,29 +38,29 @@ router.post("/signup", async (req, res) => {
 
 router.put("/me", requireAuth, async (req, res) => {
   const locale = getLocale(req);
-  const { username, password, profilePic } = req.body;
-  const userId = req.session.user.id;
+  const { username, password, profilePic: profile_pic } = req.body;
+  const user_id = req.session.user.id;
 
-  if (profilePic !== undefined && !users.isValidProfilePic(profilePic)) {
+  if (profile_pic !== undefined && !users.isValidProfilePic(profile_pic)) {
     return res
       .status(400)
       .json({ error: locale.INVALID_PROFILE_PIC ?? "Invalid profile picture" });
   }
 
-  const existingUser = await users.getUserById(userId);
+  const existing_user = await users.getUserById(user_id);
 
-  if (!existingUser)
+  if (!existing_user)
     return res.status(404).json({ error: locale.USER_NOT_FOUND });
 
-  const isNewName = username && username !== existingUser.username;
+  const is_new_name = username && username !== existing_user.username;
 
-  if (isNewName && (await users.getUserByUsername(username)))
+  if (is_new_name && (await users.getUserByUsername(username)))
     return res.status(409).json({ error: locale.USERNAME_TAKEN });
 
-  const updatedUser = await users.updateUser(userId, { username, password, profilePic });
+  const updated_user = await users.updateUser(user_id, { username, password, profile_pic });
 
   if (username) {
-    req.session.user.username = updatedUser.username;
+    req.session.user.username = updated_user.username;
   }
 
   res.json({ success: true });
@@ -81,19 +81,19 @@ router.delete("/me", requireAuth, async (req, res) => {
 router.post("/login", async (req, res) => {
   const locale = getLocale(req);
   const { username, password } = req.body;
-  const key = `${req.ip}:${username}`;
+  const login_key = `${req.ip}:${username}`;
 
-  if (!checkLoginRateLimit(key))
+  if (!checkLoginRateLimit(login_key))
     return res.status(429).json({ error: locale.RATE_LIMIT });
 
   const user = await users.getUserByUsername(username);
 
   if (!user || !verifyPassword(password, user.password_salt, user.password_hash)) {
-    registerFailedAttempt(key);
+    registerFailedAttempt(login_key);
     return res.status(401).json({ error: locale.INVALID_CREDENTIALS });
   }
 
-  resetAttempts(key);
+  resetAttempts(login_key);
 
   req.session.user = {
     id: user.id,
@@ -144,20 +144,20 @@ router.get("/admin/users", requireAuth, requireAdmin, async (req, res) => {
 
 router.put("/admin/users/:id/role", requireAuth, requireAdmin, async (req, res) => {
   const locale = getLocale(req);
-  const userId = Number(req.params.id);
+  const user_id = Number(req.params.id);
   const role = req.body?.role;
 
   if (role !== "admin" && role !== "user")
     return res.status(400).json({ error: locale.INVALID_ROLE });
 
-  if (!Number.isInteger(userId))
+  if (!Number.isInteger(user_id))
     return res.status(404).json({ error: locale.USER_NOT_FOUND });
 
   // Also guarantees that there is always at least one admin left
-  if (userId === req.user.id)
+  if (user_id === req.user.id)
     return res.status(409).json({ error: locale.ADMIN_SELF });
 
-  const user = await users.setUserRole(userId, role);
+  const user = await users.setUserRole(user_id, role);
 
   if (!user)
     return res.status(404).json({ error: locale.USER_NOT_FOUND });
@@ -167,26 +167,26 @@ router.put("/admin/users/:id/role", requireAuth, requireAdmin, async (req, res) 
 
 router.delete("/admin/users/:id", requireAuth, requireAdmin, async (req, res) => {
   const locale = getLocale(req);
-  const userId = Number(req.params.id);
+  const user_id = Number(req.params.id);
 
-  if (!Number.isInteger(userId))
+  if (!Number.isInteger(user_id))
     return res.status(404).json({ error: locale.USER_NOT_FOUND });
 
-  if (userId === req.user.id)
+  if (user_id === req.user.id)
     return res.status(409).json({ error: locale.ADMIN_SELF });
 
-  if (!(await users.deleteUser(userId)))
+  if (!(await users.deleteUser(user_id)))
     return res.status(404).json({ error: locale.USER_NOT_FOUND });
 
-  await users.deleteUserSessions(userId);
+  await users.deleteUserSessions(user_id);
   res.json({ success: true });
 });
 
 //-----------------Error handler-------------------------------------
 
 // Express sends anything thrown in the routes above here
-router.use((err, req, res, next) => {
-  console.error(err);
+router.use((error, req, res, next) => {
+  console.error(error);
   res.status(500).json({ error: getLocale(req).SERVER_ERROR });
 });
 

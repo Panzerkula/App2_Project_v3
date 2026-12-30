@@ -13,8 +13,8 @@ export async function requireAdmin(req, res, next) {
     if (user?.role !== "admin") {
       return res.status(403).json({ error: "Admin access required" });
     }
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error(error);
     return res.status(500).json({ error: "Server error" });
   }
 

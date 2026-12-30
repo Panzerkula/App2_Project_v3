@@ -5,22 +5,22 @@ export function initSignupView(state) {
   form.username.value = state.signup.username;
   form.password.value = state.signup.password;
   form.mail.value = state.signup.mail;
-  form.acceptTos.checked = state.signup.acceptTos;
+  form.acceptTos.checked = state.signup.accept_tos;
 
-  form.username.addEventListener("input", e => {
-    state.signup.username = e.target.value;
+  form.username.addEventListener("input", event => {
+    state.signup.username = event.target.value;
   });
 
-  form.password.addEventListener("input", e => {
-    state.signup.password = e.target.value;
+  form.password.addEventListener("input", event => {
+    state.signup.password = event.target.value;
   });
 
-  form.mail.addEventListener("input", e => {
-    state.signup.mail = e.target.value;
+  form.mail.addEventListener("input", event => {
+    state.signup.mail = event.target.value;
   });
 
-  form.acceptTos.addEventListener("change", e => {
-    state.signup.acceptTos = e.target.checked;
+  form.acceptTos.addEventListener("change", event => {
+    state.signup.accept_tos = event.target.checked;
   });
 }
 
@@ -32,12 +32,12 @@ export function initLoginView(state) {
   username.value = state.login.username;
   password.value = state.login.password;
 
-  username.addEventListener("input", e => {
-    state.login.username = e.target.value;
+  username.addEventListener("input", event => {
+    state.login.username = event.target.value;
   });
 
-  password.addEventListener("input", e => {
-    state.login.password = e.target.value;
+  password.addEventListener("input", event => {
+    state.login.password = event.target.value;
   });
 }
 
@@ -45,8 +45,8 @@ export function wireSignup(api, onSuccess) {
   const form = document.getElementById("signup-form");
   const output = document.getElementById("output");
 
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
     try {
       await api.signup({
         username: form.username.value,
@@ -65,16 +65,16 @@ export function wireLogin(api, onSuccess) {
   const form = document.getElementById("login-form");
   const output = document.getElementById("output");
 
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
     try {
       await api.login({
         username: form.username.value,
         password: form.password.value
       });
       onSuccess();
-    } catch (err) {
-      output.textContent = err.message;
+    } catch (error) {
+      output.textContent = error.message;
     }
   });
 }
@@ -82,8 +82,8 @@ export function wireLogin(api, onSuccess) {
 export function wireCreateAccountLink(showSignUp) {
   const link = document.getElementById("create-account-link");
   if (!link) return;
-  link.addEventListener("click", e => {
-    e.preventDefault();
+  link.addEventListener("click", event => {
+    event.preventDefault();
     showSignUp();
   });
 }
@@ -91,8 +91,8 @@ export function wireCreateAccountLink(showSignUp) {
 export function wireBackToSignIn(showSignIn) {
   const link = document.getElementById("back-to-signin-link");
   if (!link) return;
-  link.addEventListener("click", e => {
-    e.preventDefault();
+  link.addEventListener("click", event => {
+    event.preventDefault();
     showSignIn();
   });
 }
@@ -100,14 +100,14 @@ export function wireBackToSignIn(showSignIn) {
 export function wireTosLink(showTos) {
   const link = document.getElementById("tos-link");
   if (!link) return;
-  link.addEventListener("click", e => {
-    e.preventDefault();
+  link.addEventListener("click", event => {
+    event.preventDefault();
     showTos();
   });
 }
 
 export function wireBackFromTos(showSignUp) {
-  const btn = document.getElementById("back-from-tos-btn");
-  if (!btn) return;
-  btn.addEventListener("click", showSignUp);
+  const button = document.getElementById("back-from-tos-btn");
+  if (!button) return;
+  button.addEventListener("click", showSignUp);
 }

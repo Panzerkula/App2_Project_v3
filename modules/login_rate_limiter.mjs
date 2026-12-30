@@ -1,33 +1,33 @@
 const attempts = new Map();
 
-const maxAttempts = 5;
-const waitTime = 10 /* <-minutes */ * 60 * 1000;
+const max_attempts = 5;
+const wait_time_ms = 10 /* <-minutes */ * 60 * 1000;
 
-export function checkLoginRateLimit(key) {
+export function checkLoginRateLimit(login_key) {
   const now = Date.now();
-  const entry = attempts.get(key);
+  const entry = attempts.get(login_key);
 
   if (!entry) return true;
 
-  if (now - entry.firstAttempt > waitTime) {
-    attempts.delete(key);
+  if (now - entry.first_attempt > wait_time_ms) {
+    attempts.delete(login_key);
     return true;
   }
 
-  return entry.count < maxAttempts;
+  return entry.count < max_attempts;
 }
 
-export function registerFailedAttempt(key) {
+export function registerFailedAttempt(login_key) {
   const now = Date.now();
-  const entry = attempts.get(key);
+  const entry = attempts.get(login_key);
 
   if (!entry) {
-    attempts.set(key, { count: 1, firstAttempt: now });
+    attempts.set(login_key, { count: 1, first_attempt: now });
   } else {
     entry.count++;
   }
 }
 
-export function resetAttempts(key) {
-  attempts.delete(key);
+export function resetAttempts(login_key) {
+  attempts.delete(login_key);
 }

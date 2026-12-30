@@ -1,40 +1,40 @@
-export function showModal({ title, message, input = false, confirmText = "Confirm" }) {
+export function showModal({ title, message, input = false, confirm_text = "Confirm" }) {
   return new Promise(resolve => {
     const modal = document.getElementById("ui-modal");
-    const titleEl = document.getElementById("modal-title");
-    const messageEl = document.getElementById("modal-message");
-    const inputEl = document.getElementById("modal-input");
-    const cancelBtn = document.getElementById("modal-cancel-btn");
-    const confirmBtn = document.getElementById("modal-confirm-btn");
+    const title_element = document.getElementById("modal-title");
+    const message_element = document.getElementById("modal-message");
+    const input_element = document.getElementById("modal-input");
+    const cancel_button = document.getElementById("modal-cancel-btn");
+    const confirm_button = document.getElementById("modal-confirm-btn");
 
-    titleEl.textContent = title;
-    messageEl.textContent = message;
-    confirmBtn.textContent = confirmText;
+    title_element.textContent = title;
+    message_element.textContent = message;
+    confirm_button.textContent = confirm_text;
 
-    inputEl.hidden = !input;
+    input_element.hidden = !input;
     if (input) {
-      inputEl.value = "";
-      inputEl.focus();
+      input_element.value = "";
+      input_element.focus();
     }
 
     modal.classList.remove("hidden");
 
-    function cleanup(result) {
+    function closeModal(result) {
       modal.classList.add("hidden");
-      confirmBtn.removeEventListener("click", onConfirm);
-      cancelBtn.removeEventListener("click", onCancel);
+      confirm_button.removeEventListener("click", onConfirm);
+      cancel_button.removeEventListener("click", onCancel);
       resolve(result);
     }
 
     function onConfirm() {
-      cleanup(input ? inputEl.value.trim() : true);
+      closeModal(input ? input_element.value.trim() : true);
     }
 
     function onCancel() {
-      cleanup(false);
+      closeModal(false);
     }
 
-    confirmBtn.addEventListener("click", onConfirm);
-    cancelBtn.addEventListener("click", onCancel);
+    confirm_button.addEventListener("click", onConfirm);
+    cancel_button.addEventListener("click", onCancel);
   });
 }

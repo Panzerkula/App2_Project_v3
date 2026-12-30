@@ -11,7 +11,7 @@ const app = document.getElementById("app");
 
 //----------- Globals -------------
 
-let currentUser = null;
+let current_user = null;
 
 const state = {
   login: { username: "", password: "" },
@@ -19,24 +19,24 @@ const state = {
     username: "",
     password: "",
     mail: "",
-    acceptTos: false,
+    accept_tos: false,
   },
 };
 
 function getCurrentUser() {
-  return currentUser;
+  return current_user;
 }
 
 async function loadView(path) {
-  const res = await fetch(path, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Failed to load view: ${path}`);
-  return await res.text();
+  const response = await fetch(path, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Failed to load view: ${path}`);
+  return await response.text();
 }
 
-async function mountView(path, initFn) {
+async function mountView(path, onMounted) {
   const html = await loadView(path);
   app.innerHTML = html;
-  if (initFn) initFn();
+  if (onMounted) onMounted();
 }
 
 async function loadGlobalUI() {
@@ -70,15 +70,15 @@ async function showTosView() {
 }
 
 async function showDashboard() {
-  const isAdmin = currentUser.role === "admin";
-  const view = isAdmin ? "admin_dashboard_view" : "dashboard_view";
+  const is_admin = current_user.role === "admin";
+  const view_name = is_admin ? "admin_dashboard_view" : "dashboard_view";
 
-  await mountView(`/views/${view}.html`, () => {
+  await mountView(`/views/${view_name}.html`, () => {
     dashboard.renderDashboardView(getCurrentUser);
     dashboard.wireLogout(api, showSignIn);
     dashboard.wireCreateGame(api, showModal, reloadGames);
     dashboard.wireUserView(showUserView);
-    if (isAdmin) admin.wireShowAllUsers(showAdminUsers);
+    if (is_admin) admin.wireShowAllUsers(showAdminUsers);
     reloadGames();
   });
 }
@@ -110,12 +110,12 @@ async function showGameDetail(game) {
   await mountView("/views/game_view.html", () => {
     games.renderGameView(game, getCurrentUser(), {
       onBack: showDashboard,
-      onAddPlayer: (id, username, registered) => api.addPlayer(id, username, registered),
-      onRefresh: (id) => api.getGame(id),
-      onLeaveGame: (id) => api.leaveGame(id),
-      onStartGame: (id) => api.startGame(id),
-      onAddScores: (id, scores) => api.addScores(id, scores),
-      onFinishGame: (id) => api.finishGame(id),
+      onAddPlayer: (game_id, username, registered) => api.addPlayer(game_id, username, registered),
+      onRefresh: (game_id) => api.getGame(game_id),
+      onLeaveGame: (game_id) => api.leaveGame(game_id),
+      onStartGame: (game_id) => api.startGame(game_id),
+      onAddScores: (game_id, scores) => api.addScores(game_id, scores),
+      onFinishGame: (game_id) => api.finishGame(game_id),
       onReload: selectGame,
       showModal,
     });
@@ -128,9 +128,9 @@ async function reloadGames() {
   await dashboard.loadGames(api, selectGame, getCurrentUser());
 }
 
-async function selectGame(gameId) {
+async function selectGame(game_id) {
   try {
-    const game = await api.getGame(gameId);
+    const game = await api.getGame(game_id);
     showGameDetail(game);
   } catch {
     console.log("Failed to load game");
@@ -141,7 +141,7 @@ async function selectGame(gameId) {
 
 async function loadCurrentUser() {
   try {
-    currentUser = await api.me();
+    current_user = await api.me();
     showDashboard();
   } catch {
     showSignIn();
@@ -150,7 +150,7 @@ async function loadCurrentUser() {
 
 //----------------- Init ------------------
 
-async function init() {
+async function initializeApp() {
   await loadGlobalUI();
   await loadCurrentUser();
 }
@@ -159,4 +159,4 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/service_worker.js");
 }
 
-init();
+initializeApp();

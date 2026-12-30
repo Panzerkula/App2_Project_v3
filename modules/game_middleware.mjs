@@ -2,8 +2,8 @@ import { getGame, isPlayerInGame } from "./games.mjs";
 
 // Must run before the other middleware in this file
 export async function loadGame(req, res, next) {
-  const gameId = Number(req.params.id);
-  const game = Number.isInteger(gameId) ? await getGame(gameId) : null;
+  const game_id = Number(req.params.id);
+  const game = Number.isInteger(game_id) ? await getGame(game_id) : null;
 
   if (!game) {
     return res.status(404).json({ error: "Game not found" });

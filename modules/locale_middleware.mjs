@@ -2,10 +2,10 @@ import i18n from "./i18n.mjs";
 
 export function getLocale(req) {
 
-  let header = req.headers["accept-language"];
-  let lang = header?.split(",")[0].split("-")[0] || "en";
+  let accept_language = req.headers["accept-language"];
+  let language = accept_language?.split(",")[0].split("-")[0] || "en";
 
-  if (lang === "nb") lang = "no";
+  if (language === "nb") language = "no";
 
-  return i18n[lang] || i18n.en;
+  return i18n[language] || i18n.en;
 }

@@ -61,11 +61,11 @@ router.post(
 
     try {
       await games.addPlayer(game.id, player.id, player.username);
-    } catch (err) {
+    } catch (error) {
       // Unique constraint: the name is already used in this game
-      if (err.code === "23505")
+      if (error.code === "23505")
         return res.status(409).json({ error: "Player already in game" });
-      throw err;
+      throw error;
     }
 
     res.status(201).json(await games.getGame(game.id));
@@ -140,20 +140,20 @@ router.get("/admin/games", requireAuth, requireAdmin, async (req, res) => {
 //------------------------ Admin get games for user -------------------------
 
 router.get("/admin/users/:id/games", requireAuth, requireAdmin, async (req, res) => {
-  const userId = Number(req.params.id);
+  const user_id = Number(req.params.id);
 
-  if (!Number.isInteger(userId))
+  if (!Number.isInteger(user_id))
     return res.status(404).json({ error: "User not found" });
 
-  res.json(await games.getGamesOwnedBy(userId));
+  res.json(await games.getGamesOwnedBy(user_id));
 });
 
 //------------------------ Admin delete game -------------------------
 
 router.delete("/admin/games/:id", requireAuth, requireAdmin, async (req, res) => {
-  const gameId = Number(req.params.id);
+  const game_id = Number(req.params.id);
 
-  if (!Number.isInteger(gameId) || !(await games.deleteGame(gameId)))
+  if (!Number.isInteger(game_id) || !(await games.deleteGame(game_id)))
     return res.status(404).json({ error: "Game not found" });
 
   res.json({ success: true });
@@ -162,8 +162,8 @@ router.delete("/admin/games/:id", requireAuth, requireAdmin, async (req, res) =>
 //------------------------ Error handler -------------------------
 
 // Express sends anything thrown in the routes above here
-router.use((err, req, res, next) => {
-  console.error(err);
+router.use((error, req, res, next) => {
+  console.error(error);
   res.status(500).json({ error: "Database error" });
 });
 

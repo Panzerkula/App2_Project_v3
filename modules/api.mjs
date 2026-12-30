@@ -1,16 +1,16 @@
 async function request(path, options = {}) {
-  const res = await fetch(path, {
+  const response = await fetch(path, {
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     ...options,
   });
 
-  const data = await res.json().catch(() => null);
+  const data = await response.json().catch(() => null);
 
-  if (!res.ok) {
-    const err = new Error(data?.error || "API error");
-    err.status = res.status;
-    throw err;
+  if (!response.ok) {
+    const error = new Error(data?.error || "API error");
+    error.status = response.status;
+    throw error;
   }
 
   return data;
@@ -52,28 +52,28 @@ export const api = {
   adminGetUsers: () =>
     request("/auth/admin/users"),
 
-  adminSetRole: (userId, role) =>
-    request(`/auth/admin/users/${userId}/role`, {
+  adminSetRole: (user_id, role) =>
+    request(`/auth/admin/users/${user_id}/role`, {
       method: "PUT",
       body: JSON.stringify({ role }),
     }),
 
-  adminDeleteUser: (userId) =>
-    request(`/auth/admin/users/${userId}`, { method: "DELETE" }),
+  adminDeleteUser: (user_id) =>
+    request(`/auth/admin/users/${user_id}`, { method: "DELETE" }),
 
-  adminGetUserGames: (userId) =>
-    request(`/games/admin/users/${userId}/games`),
+  adminGetUserGames: (user_id) =>
+    request(`/games/admin/users/${user_id}/games`),
 
-  adminDeleteGame: (gameId) =>
-    request(`/games/admin/games/${gameId}`, { method: "DELETE" }),
+  adminDeleteGame: (game_id) =>
+    request(`/games/admin/games/${game_id}`, { method: "DELETE" }),
 
   // ---------- Games ----------
 
   getGames: () =>
     request("/games"),
 
-  getGame: (id) =>
-    request(`/games/${id}`),
+  getGame: (game_id) =>
+    request(`/games/${game_id}`),
 
   createGame: (name) =>
     request("/games", {
@@ -82,28 +82,28 @@ export const api = {
     }),
 
   // registered: true adds an existing user, false adds a guest name
-  addPlayer: (gameId, username, registered) =>
-    request(`/games/${gameId}/players`, {
+  addPlayer: (game_id, username, registered) =>
+    request(`/games/${game_id}/players`, {
       method: "POST",
       body: JSON.stringify({ username, registered }),
     }),
 
-  leaveGame: (gameId) =>
-    request(`/games/${gameId}/players/me`, { method: "DELETE" }),
+  leaveGame: (game_id) =>
+    request(`/games/${game_id}/players/me`, { method: "DELETE" }),
 
-  startGame: (gameId) =>
-    request(`/games/${gameId}/start`, {
+  startGame: (game_id) =>
+    request(`/games/${game_id}/start`, {
       method: "POST",
     }),
 
-  addScores: (gameId, scores) =>
-    request(`/games/${gameId}/scores`, {
+  addScores: (game_id, scores) =>
+    request(`/games/${game_id}/scores`, {
       method: "POST",
       body: JSON.stringify({ scores }),
     }),
 
-  finishGame: (gameId) =>
-    request(`/games/${gameId}/finish`, {
+  finishGame: (game_id) =>
+    request(`/games/${game_id}/finish`, {
       method: "POST",
     }),
 };
