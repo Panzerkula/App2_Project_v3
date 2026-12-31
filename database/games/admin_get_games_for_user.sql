@@ -1,16 +1,19 @@
-select g.id, g.name, g.status, g.created_at,
+select games.id, games.name, games.status, games.created_at,
   coalesce(
-    json_agg(json_build_object('username', p.username, 'total', p.total) order by p.id)
-      filter (where p.id is not null),
+    json_agg(
+      json_build_object('username', player_totals.username, 'total', player_totals.total)
+      order by player_totals.id
+    ) filter (where player_totals.id is not null),
     '[]'
   ) as players
-from games g
+from games
 left join (
-  select gp.id, gp.game_id, gp.username, coalesce(sum(gs.score), 0) as total
-  from game_players gp
-  left join game_scores gs on gs.player_id = gp.id
-  group by gp.id
-) p on p.game_id = g.id
-where g.owner_id = $1
-group by g.id
-order by g.created_at desc;
+  select game_players.id, game_players.game_id, game_players.username,
+    coalesce(sum(game_scores.score), 0) as total
+  from game_players
+  left join game_scores on game_scores.player_id = game_players.id
+  group by game_players.id
+) as player_totals on player_totals.game_id = games.id
+where games.owner_id = $1
+group by games.id
+order by games.created_at desc;

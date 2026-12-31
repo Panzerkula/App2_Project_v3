@@ -1,6 +1,6 @@
-select u.id, u.username, u.mail, u.role, u.created_at,
-  count(g.id)::int as game_count
-from users u
-left join games g on g.owner_id = u.id
-group by u.id
-order by lower(u.username);
+select users.id, users.username, users.mail, users.role, users.created_at,
+  count(games.id)::int as game_count
+from users
+left join games on games.owner_id = users.id
+group by users.id
+order by lower(users.username);

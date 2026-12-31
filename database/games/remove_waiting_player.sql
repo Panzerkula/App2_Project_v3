@@ -1,6 +1,6 @@
-delete from game_players gp
-using games g
-where g.id = gp.game_id
-and g.status = 'waiting'
-and gp.game_id = $1
-and gp.user_id = $2;
+delete from game_players
+using games
+where games.id = game_players.game_id
+and games.status = 'waiting'
+and game_players.game_id = $1
+and game_players.user_id = $2;

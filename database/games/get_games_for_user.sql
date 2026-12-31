@@ -1,6 +1,6 @@
-select distinct g.*, o.username as owner_username
-from games g
-join game_players gp on gp.game_id = g.id
-join users o on o.id = g.owner_id
-where gp.user_id = $1
-order by g.created_at desc;
+select distinct games.*, owners.username as owner_username
+from games
+join game_players on game_players.game_id = games.id
+join users as owners on owners.id = games.owner_id
+where game_players.user_id = $1
+order by games.created_at desc;
